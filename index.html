@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mutaciones Causales en Genética Veterinaria</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    padding: 1.5rem;
+  }
+  header {
+    max-width: 1300px;
+    margin: 0 auto 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  header p {
+    font-size: .8rem;
+    color: var(--text2);
+    margin-top: .25rem;
+  }
+  .stats {
+    display: flex;
+    gap: 1rem;
+  }
+  .stat {
+    text-align: center;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .5rem .85rem;
+  }
+  .stat-n { font-size: 1.4rem; font-weight: 700; }
+  .stat-l { font-size: .7rem; color: var(--text2); margin-top: 2px; }
+  .table-wrap {
+    max-width: 1300px;
+    margin: 0 auto;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    min-width: 820px;
+  }
+  th {
+    padding: 8px 10px;
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--text2);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; min-width: 110px; }
+  td.cat {
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    color: #fff;
+    vertical-align: middle;
+    line-height: 1.4;
+    min-width: 105px;
+  }
+  td.cell {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-align: center;
+    vertical-align: middle;
+    height: 58px;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s;
+    position: relative;
+  }
+  td.cell:hover {
+    transform: scale(1.06);
+    box-shadow: 0 4px 16px rgba(0,0,0,.4);
+    z-index: 2;
+  }
+  td.cell.empty {
+    cursor: default;
+    opacity: .2;
+  }
+  td.cell.empty:hover { transform: none; box-shadow: none; }
+  .genes { font-size: .78rem; font-weight: 600; line-height: 1.4; }
+  .hint { font-size: .62rem; color: var(--text2); margin-top: 3px; }
+
+  /* Legend */
+  .legend {
+    max-width: 1300px;
+    margin: 1.2rem auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .72rem;
+    color: var(--text2);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Modal */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    backdrop-filter: blur(3px);
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 500px;
+    width: 100%;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .close-btn {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: none; border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: var(--text2);
+    line-height: 1;
+  }
+  .close-btn:hover { color: var(--text); }
+  .modal-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: .7rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: .9rem;
+  }
+  .modal h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .9rem;
+    padding-right: 1.5rem;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .sec { margin: .75rem 0; }
+  .sec-lbl {
+    font-size: .65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--text2);
+    margin-bottom: .3rem;
+  }
+  .sec-txt {
+    font-size: .82rem;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .cite-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .65rem .85rem;
+    font-size: .75rem;
+    color: var(--text2);
+    line-height: 1.6;
+    font-style: italic;
+    margin-top: .4rem;
+  }
+  .doi-link {
+    display: inline-block;
+    margin-top: .4rem;
+    font-size: .72rem;
+    font-style: normal;
+    color: #58a6ff;
+    font-weight: 500;
+    word-break: break-all;
+  }
+  .doi-link:hover { text-decoration: underline; }
+  footer {
+    max-width: 1300px;
+    margin: 2rem auto 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: .7rem;
+    color: var(--text2);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Panorama de mutaciones causales en genética veterinaria</h1>
+    <p>Haz clic en cualquier celda para ver el mecanismo molecular y la referencia bibliográfica original</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-n" style="color:#58a6ff">26</div><div class="stat-l">Mutaciones</div></div>
+    <div class="stat"><div class="stat-n" style="color:#3fb950">8</div><div class="stat-l">Categorías</div></div>
+    <div class="stat"><div class="stat-n" style="color:#f78166">7</div><div class="stat-l">Especies</div></div>
+  </div>
+</header>
+
+<div class="table-wrap">
+  <table id="main-table"></table>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <div class="modal-badge" id="m-badge"></div>
+    <h3 id="m-title"></h3>
+    <div class="sec">
+      <div class="sec-lbl">Mecanismo molecular</div>
+      <div class="sec-txt" id="m-desc"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-lbl">Referencia original</div>
+      <div class="cite-box">
+        <span id="m-cite"></span>
+        <a id="m-doi" class="doi-link" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Clase de Genética Veterinaria · Material docente interactivo · Las referencias corresponden a los artículos originales que identificaron cada mutación causal
+</footer>
+
+<script>
+const cats = [
+  { label: 'Musculatura\naumentada', color: '#2E86AB', id: 'musc' },
+  { label: 'Producción\nlechera',    color: '#1B998B', id: 'leche' },
+  { label: 'Calidad\nde carne',      color: '#D4622A', id: 'carne' },
+  { label: 'Estrés /\nanestesia',    color: '#7B5EA7', id: 'estres' },
+  { label: 'Prolificidad',           color: '#17A589', id: 'prolife' },
+  { label: 'Coloración /\npigmentación', color: '#4A90D9', id: 'color' },
+  { label: 'Pelaje / lana',          color: '#8E44AD', id: 'pelaje' },
+  { label: 'Morfología,\nsalud, crecim.', color: '#7F8C8D', id: 'morfo' },
+];
+const species = ['Bovino','Ovino','Porcino','Gallina','Cabra','Conejo','Salmón'];
+const emoji = { Bovino:'🐄', Ovino:'🐑', Porcino:'🐷', Gallina:'🐔', Cabra:'🐐', Conejo:'🐇', 'Salmón':'🐟' };
+
+const data = {
+  musc: {
+    Bovino: {
+      genes: ['MSTN'],
+      desc: 'Deleción de 11 pb en el dominio C-terminal activo de la miostatina → truncamiento proteico → hipertrofia muscular (doble musculatura) por hiperplasia de fibras musculares en razas Belgian Blue, Asturiana y otras.',
+      cite: 'Grobet L et al. A deletion in the bovine myostatin gene causes the double-muscled phenotype in cattle. Nature Genetics, 17, 71–74 (1997).',
+      doi: 'https://doi.org/10.1038/ng0997-71'
+    },
+    Ovino: {
+      genes: ['MSTN'],
+      desc: 'Transición G→A en la 3\'UTR del gen MSTN crea un sitio de unión para los miARN miR-1 y miR-206, altamente expresados en músculo esquelético, que inhiben la traducción de la miostatina → hipermusculatura en ovejas Texel.',
+      cite: 'Clop A et al. A mutation creating a potential illegitimate microRNA target site in the myostatin gene affects muscularity in sheep. Nature Genetics, 38, 813–818 (2006).',
+      doi: 'https://doi.org/10.1038/ng1810'
+    },
+    Porcino: {
+      genes: ['IGF2','NR6A1','MSTN'],
+      desc: 'IGF2 (intron 3, A3072G): mutación paterna improntada que triplica la expresión de IGF2 en músculo postnatal. NR6A1 y MSTN actúan en rutas reguladoras complementarias del crecimiento muscular porcino.',
+      cite: 'Van Laere AS et al. A regulatory mutation in IGF2 causes a major QTL effect on muscle growth in the pig. Nature, 425, 832–836 (2003).',
+      doi: 'https://doi.org/10.1038/nature02064'
+    },
+  },
+  leche: {
+    Bovino: {
+      genes: ['DGAT1','ABCG2','GHR'],
+      desc: 'DGAT1 (K232A): sustitución lisina→alanina altera la síntesis de triglicéridos → mayor % grasa láctea. ABCG2 (Y581S): transportador que modifica composición láctea. GHR: variantes que modulan la respuesta a GH e impactan el rendimiento lechero.',
+      cite: 'Grisart B et al. Positional candidate cloning of a QTL in dairy cattle: identification of a missense mutation in the bovine DGAT1 gene with major effect on milk yield and composition. Genome Research, 12, 222–231 (2002).',
+      doi: 'https://doi.org/10.1101/gr.224202'
+    },
+  },
+  carne: {
+    Bovino: {
+      genes: ['CAPN1'],
+      desc: 'SNP316 (C/G) en el gen de la µ-calpaína: la variante C se asocia a mayor actividad proteolítica postmortem sobre proteínas miofibrilares → carne más tierna. Marcador clave para selección asistida en terneza de carne bovina.',
+      cite: 'Page BT et al. Evaluation of single-nucleotide polymorphisms in CAPN1 for association with meat tenderness in cattle. Journal of Animal Science, 80, 3077–3085 (2002).',
+      doi: 'https://doi.org/10.2527/2002.80123077x'
+    },
+    Porcino: {
+      genes: ['PRKAG3','PHKG1'],
+      desc: 'PRKAG3 (R200Q): mutación dominante en la subunidad γ3 de la AMPK → eleva glucógeno muscular un 70% → pH final bajo y menor rendimiento en curado (gen RN). PHKG1: mutación de splicing que provoca acumulación de glucógeno y reduce la calidad de la carne porcina.',
+      cite: 'Milan D et al. A mutation in PRKAG3 associated with excess glycogen content in pig skeletal muscle. Science, 288, 1248–1251 (2000). | Ma J et al. A splice mutation in the PHKG1 gene causes high glycogen content and low meat quality in pig skeletal muscle. PLoS Genetics, 10(10), e1004710 (2014).',
+      doi: 'https://doi.org/10.1371/journal.pgen.1004710'
+    },
+  },
+  estres: {
+    Porcino: {
+      genes: ['RYR1'],
+      desc: 'Sustitución C→T en el nucleótido 1843 (R615C) del receptor de rianodina 1 → canal de Ca²⁺ del retículo sarcoplasmático hiperactivo → Síndrome de Estrés Porcino (PSS) y susceptibilidad a hipertermia maligna inducida por halotano.',
+      cite: 'Fujii J et al. Identification of a mutation in porcine ryanodine receptor associated with malignant hyperthermia. Science, 253, 448–451 (1991).',
+      doi: 'https://doi.org/10.1126/science.1862346'
+    },
+  },
+  prolife: {
+    Ovino: {
+      genes: ['BMPR1B','BMP15','GDF9'],
+      desc: 'BMPR1B (FecB/Booroola): G→A en pos. 746 del cDNA → Q249R, efecto aditivo sobre tasa ovulatoria. BMP15 (FecX): múltiples mutaciones en cromosoma X que elevan prolificidad en heterocigotos. GDF9 (FecG): mutaciones en cromosoma 5 que aumentan la tasa ovulatoria en ovejas Cambridge y Belclare.',
+      cite: 'Mulsant P et al. Mutation in bone morphogenetic protein receptor-IB is associated with increased ovulation rate in Booroola Mérino ewes. PNAS, 98, 5104–5109 (2001). | Galloway SM et al. Mutations in an oocyte-derived growth factor gene (BMP15) cause increased ovulation rate. Nature Genetics, 25, 279–283 (2000).',
+      doi: 'https://doi.org/10.1073/pnas.091019598'
+    },
+  },
+  color: {
+    Bovino: {
+      genes: ['MC1R','KIT'],
+      desc: 'MC1R (locus Extension): alelos dominantes E\u1D30 (negro) y recesivos e (rojo) determinan eumelanina vs feomelanina. KIT (White spotting): variantes alteran la migración de melanoblastos → manchas blancas y diluciones de color en múltiples razas.',
+      cite: 'Klungland H et al. The role of melanocyte-stimulating hormone (MSH) receptor in bovine coat color determination. Mammalian Genome, 6, 636–639 (1995). | Joerg H et al. Red coat colour in Holstein cattle is associated with a deletion in the MSHR gene. Mammalian Genome, 7, 317–318 (1996).',
+      doi: 'https://doi.org/10.1007/BF00352427'
+    },
+    Gallina: {
+      genes: ['BCDO2','PMEL17'],
+      desc: 'BCDO2: variantes en beta-caroteno dioxigenasa 2 regulan la pigmentación amarilla de la piel por depósito de carotenoides. PMEL17: mutaciones en el dominio PKD1-like afectan la melanogénesis → coloración plateada o blanca dominante de plumas.',
+      cite: 'Eriksson J et al. Identification of the yellow skin gene reveals a hybrid origin of the domestic chicken. PLoS Genetics, 4, e1000010 (2008). | Detection of chicken dominant white gene PMEL17 mutation site by a pooling method. Yi Chuan, 32(2), 148–152 (2010).',
+      doi: 'https://doi.org/10.3724/sp.j.1005.2010.00148'
+    },
+  },
+  pelaje: {
+    Bovino: {
+      genes: ['PRLR'],
+      desc: 'Variantes del receptor de prolactina (PRLR) se asocian al fenotipo "slick hair" (pelo corto y liso) en razas Senepol y Romosinuano: mutación de ganancia de función que altera la señalización de prolactina, confiriendo también mejor termorregulación en climas tropicales.',
+      cite: 'Littlejohn MD et al. Functionally reciprocal mutations of the prolactin signalling pathway define hairy and slick cattle. Nature Communications, 5, 5861 (2014).',
+      doi: 'https://doi.org/10.1038/ncomms6861'
+    },
+    Cabra: {
+      genes: ['FGF5'],
+      desc: 'Pérdidas de función en FGF5 (regulador negativo del ciclo folicular capilar) prolongan la fase anágena → fibras de cachemira más largas. Múltiples alelos nulos identificados en cabras de cachemira de Liaoning e Inner Mongolia. Gen validado funcionalmente por edición CRISPR/Cas9.',
+      cite: 'Wang X et al. Disruption of FGF5 in cashmere goats using CRISPR/Cas9 results in more secondary hair follicles and longer fibers. PLoS ONE, 11, e0164640 (2016).',
+      doi: 'https://doi.org/10.1371/journal.pone.0164640'
+    },
+    Conejo: {
+      genes: ['LIPH'],
+      desc: 'Mutaciones en LIPH (lipasa de tipo fosfolipasa H) alteran la estructura de las fibras de pelo y la morfología del folículo piloso → fenotipo "rex" con pelaje corto, erecto y aterciopelado. Gen expresado diferencialmente en piel y folículos entre conejos de pelaje normal y rex.',
+      cite: 'Guo J et al. LIPH expression in skin and hair follicles of normal coat and rex rabbits. Journal of Investigative Dermatology (2012).',
+      doi: ''
+    },
+  },
+  morfo: {
+    Bovino: {
+      genes: ['POLLED','BLAD/CD18','SLC35A3'],
+      desc: 'POLLED: inserción-deleción compleja de 202 pb en BTA1 → ausencia congénita de cuernos (herencia autosómica dominante, heterogeneidad alélica). BLAD (CD18 D128G): deficiencia de adhesión leucocitaria en Holstein. SLC35A3: variante asociada a artrogriposis espinal bovina (SAB).',
+      cite: 'Medugorac I et al. Bovine polledness – an autosomal dominant trait with allelic heterogeneity. PLoS ONE, 7, e39477 (2012). | Shuster DE et al. Identification and prevalence of BLAD in Holstein cattle. Journal of Dairy Science, 75, 468–473 (1992).',
+      doi: 'https://doi.org/10.1371/journal.pone.0039477'
+    },
+    'Salmón': {
+      genes: ['GH1'],
+      desc: 'Transgén opAFP-GHc2 (EO-1α): ADNc del gen de GH del salmón chinook bajo el promotor de proteína anticongelante del pout oceánico → producción continua de GH → el salmón alcanza talla comercial en la mitad del tiempo. Primer animal GM aprobado para consumo humano (FDA, 2015).',
+      cite: 'Du SJ et al. Growth enhancement in transgenic Atlantic salmon by the use of an "all fish" chimeric growth hormone gene construct. Nature Biotechnology, 10, 176–181 (1992).',
+      doi: 'https://doi.org/10.1038/nbt0292-176'
+    },
+  },
+};
+
+let current = null;
+
+// Build table
+const table = document.getElementById('main-table');
+const thead = document.createElement('thead');
+const hrow = document.createElement('tr');
+const th0 = document.createElement('th'); th0.textContent = 'Categoría'; hrow.appendChild(th0);
+species.forEach(sp => {
+  const th = document.createElement('th');
+  th.innerHTML = emoji[sp] + '<br>' + sp;
+  hrow.appendChild(th);
+});
+thead.appendChild(hrow); table.appendChild(thead);
+
+const tbody = document.createElement('tbody');
+cats.forEach(cat => {
+  const tr = document.createElement('tr');
+  const tdC = document.createElement('td');
+  tdC.className = 'cat';
+  tdC.style.background = cat.color;
+  tdC.innerHTML = cat.label.replace('\n', '<br>');
+  tr.appendChild(tdC);
+  species.forEach(sp => {
+    const td = document.createElement('td');
+    const entry = data[cat.id] && data[cat.id][sp];
+    if (entry) {
+      td.className = 'cell';
+      td.style.borderColor = cat.color + '66';
+      td.innerHTML = `<div class="genes" style="color:${cat.color}">${entry.genes.join(' / ')}</div><div class="hint">📄 ver cita</div>`;
+      td.onclick = () => openModal(cat, sp, entry);
+    } else {
+      td.className = 'cell empty'; td.textContent = '—';
+    }
+    tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+});
+table.appendChild(tbody);
+
+// Legend
+const legend = document.getElementById('legend');
+cats.forEach(cat => {
+  const d = document.createElement('div'); d.className = 'leg-item';
+  d.innerHTML = `<span class="leg-dot" style="background:${cat.color}"></span>${cat.label.replace('\n', ' ')}`;
+  legend.appendChild(d);
+});
+
+function openModal(cat, sp, entry) {
+  current = { cat, sp, entry };
+  document.getElementById('m-badge').textContent = cat.label.replace('\n', ' ') + ' — ' + sp;
+  document.getElementById('m-badge').style.background = cat.color;
+  document.getElementById('m-title').textContent = entry.genes.join(', ') + ' (' + sp + ')';
+  document.getElementById('m-desc').textContent = entry.desc;
+  document.getElementById('m-cite').textContent = entry.cite;
+  const doiEl = document.getElementById('m-doi');
+  if (entry.doi) {
+    doiEl.textContent = entry.doi;
+    doiEl.href = entry.doi;
+    doiEl.style.display = 'inline';
+  } else {
+    doiEl.style.display = 'none';
+  }
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+document.getElementById('modal-bg').onclick = e => { if (e.target === document.getElementById('modal-bg')) closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
